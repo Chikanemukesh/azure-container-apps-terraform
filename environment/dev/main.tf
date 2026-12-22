@@ -3,17 +3,31 @@ module "platform" {
   platforms = var.platforms
 }
 
+locals {
+  platforms = { for key, env in module.platform.environments : key => {
+    id    = env.id
+    group = env.group
+    tags  = var.platforms[key].tags
+  } }
+}
+
 module "service" {
-  source         = "../../modules/service"
-  for_each       = var.services
-  name           = each.value.name
-  group          = module.platform.environments[each.value.platform].group
-  environment_id = module.platform.environments[each.value.platform].id
-  service        = each.value
-  minimum        = each.value.min_replicas
-  tags           = var.platforms[each.value.platform].tags
+  source    = "../../modules/container_apps"
+  services  = var.services
+  platforms = local.platforms
 }
 
 output "public_url" {
-  value = one([for key, app in var.services : module.service[key].url if app.public])
+  value = one([for key, app in var.services : module.service.apps[key].url if app.public])
+}
+
+# Preserve the two original demo instances when upgrading existing state.
+moved {
+  from = module.service["web"].azurerm_container_app.app
+  to   = module.service.azurerm_container_app.app["web"]
+}
+
+moved {
+  from = module.service["internal"].azurerm_container_app.app
+  to   = module.service.azurerm_container_app.app["internal"]
 }
