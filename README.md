@@ -11,7 +11,13 @@ Choose [dev](environment/dev/terraform.tfvars), [test](environment/test/terrafor
 | variable.tf | Defines the typed maps and validates service settings |
 | terraform.tfvars | Provides public demo names, location, images, ports and replica limits |
 
-Edit the maps in the chosen folder. Terraform loads terraform.tfvars automatically. Keep credentials out of these tracked files. The [platform module](modules/platform) creates a resource group, Log Analytics workspace and Container Apps environment for each platform key. Each app references its platform key and uses the [service module](modules/service).
+Edit the maps in the chosen folder. Terraform loads terraform.tfvars automatically. Keep credentials out of these tracked files. The [platform module](modules/platform) creates a resource group, Log Analytics workspace and Container Apps environment for each platform key. Each app references its platform key and uses the [Container Apps module](modules/container_apps).
+
+### How for_each works
+
+The [resource](modules/container_apps/main.tf) uses `for_each = var.services`. Each key in `terraform.tfvars` identifies one app. To add a service, copy the internal block, choose a new map key and a unique name, and keep `public = false`. No extra module call is needed.
+
+Run `terraform init` again after upgrading. The `moved` blocks cover the original `web` and `internal` instances. Add moves for any custom keys and check the plan before applying.
 
 Run from the repository root after checking the subscription and prerequisites below. Use an isolated subscription with no existing rg-demo-dev-01 resource group. The plan does not deploy resources.
 
