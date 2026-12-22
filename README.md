@@ -1,5 +1,38 @@
 # Azure Container Apps with Terraform
 
+## Start here · environment-based demo
+
+Choose [dev](environment/dev/terraform.tfvars), [test](environment/test/terraform.tfvars) or [prod](environment/prod/terraform.tfvars). Each folder is an independent Terraform root with its own state. Start in dev. Never apply both layouts to manage the same deployment.
+
+| File | Purpose |
+| --- | --- |
+| main.tf | Calls the shared platform and service modules |
+| provider.tf | Pins AzureRM and configures authentication through the environment |
+| variable.tf | Defines the typed maps and validates service settings |
+| terraform.tfvars | Provides public demo names, location, images, ports and replica limits |
+
+Edit the maps in the chosen folder. Terraform loads terraform.tfvars automatically. Keep credentials out of these tracked files. The [platform module](modules/platform) creates a resource group, Log Analytics workspace and Container Apps environment for each platform key. Each app references its platform key and uses the [service module](modules/service).
+
+Run from the repository root after checking the subscription and prerequisites below. Use an isolated subscription with no existing rg-demo-dev-01 resource group. The plan does not deploy resources.
+
+```bash
+az login
+az account show --query '{name:name,id:id}' -o table
+export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+cd environment/dev
+terraform init
+terraform validate
+terraform plan -out=dev.tfplan
+# Optional after reviewing cost and plan
+# terraform apply dev.tfplan
+# terraform output -raw public_url
+# terraform destroy
+```
+
+When adapting the smoke tests below for this layout, use rg-demo-dev-01 instead of rg-aca-dev. Prod keeps at least two replicas per app and can incur charges. CI uses mock plans without Azure credentials.
+
+## Original root example and architecture
+
 Deploy two HTTP containers in a shared Azure Container Apps environment. Only NGINX accepts requests from the internet. The Apache demo service is reachable from inside the environment. Both services send logs to one Log Analytics workspace.
 
 ```mermaid
