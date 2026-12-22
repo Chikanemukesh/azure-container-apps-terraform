@@ -45,7 +45,7 @@ jobs:
           run "demo" {
             command = plan
             assert {
-              condition = keys(try(module.service.apps, module.service)) == keys(var.services) && length(var.services) == 2 && var.platforms["primary"].tags.environment == "${{ matrix.stage }}"
+              condition = toset(keys(module.service.apps)) == toset(keys(var.services)) && contains(keys(var.services), "web") && contains(keys(var.services), "internal") && var.platforms["primary"].tags.environment == "${{ matrix.stage }}"
               error_message = "Check the demo services and environment tag."
             }
           }
