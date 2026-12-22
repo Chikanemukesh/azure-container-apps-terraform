@@ -19,3 +19,35 @@ jobs:
       - run: terraform init -backend=false -lockfile=readonly
       - run: terraform validate
       - run: terraform test -var-file=environments/${{ matrix.stage }}.tfvars
+  environment:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [dev, test, prod]
+    defaults:
+      run:
+        working-directory: environment/${{ matrix.stage }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.11.4
+      - run: cp ../../.terraform.lock.hcl . && terraform init -backend=false -lockfile=readonly
+      - run: terraform validate
+      - name: Plan with the local terraform.tfvars and a mock Azure provider
+        run: |
+          mkdir -p tests
+          cat > tests/demo.tftest.hcl <<'EOF'
+          mock_provider "azurerm" {}
+          run "demo" {
+            command = plan
+            assert {
+              condition = length(module.service) == 2 && var.platforms["primary"].tags.environment == "${{ matrix.stage }}"
+              error_message = "Check the demo services and environment tag."
+            }
+          }
+          EOF
+          terraform test
